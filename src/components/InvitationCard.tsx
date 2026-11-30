@@ -1,316 +1,323 @@
-import React, { useState, useEffect } from 'react';
-import { Calendar, MapPin, Clock, Share2, Camera, Trash2, ChevronRight, Navigation } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
 import { motion } from 'motion/react';
+import { MapPin, Navigation } from 'lucide-react';
+import { CollegeLogo, Corner, Divider, StaffFlourish, WaxSeal } from './Ornaments';
+import { EVENT, getGuestName } from '../event';
 
-interface InvitationCardProps {
-  onRsvpClick: () => void;
+const reveal = {
+  initial: { opacity: 0, y: 24 },
+  whileInView: { opacity: 1, y: 0 },
+  viewport: { once: true, margin: '-60px' },
+  transition: { duration: 0.9, ease: [0.22, 1, 0.36, 1] },
+} as const;
+
+function useCountdown(target: Date) {
+  const calc = () => {
+    const diff = target.getTime() - Date.now();
+    if (diff <= 0) return { days: 0, hours: 0, minutes: 0, seconds: 0, done: true };
+    return {
+      days: Math.floor(diff / 86_400_000),
+      hours: Math.floor((diff / 3_600_000) % 24),
+      minutes: Math.floor((diff / 60_000) % 60),
+      seconds: Math.floor((diff / 1000) % 60),
+      done: false,
+    };
+  };
+  const [left, setLeft] = useState(calc);
+  useEffect(() => {
+    const t = setInterval(() => setLeft(calc()), 1000);
+    return () => clearInterval(t);
+  }, [target]);
+  return left;
 }
 
-export default function InvitationCard({ onRsvpClick }: InvitationCardProps) {
+function SectionTitle({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="flex items-center justify-center gap-4 mb-10">
+      <span className="h-px w-10 md:w-16 bg-gold-500/50" />
+      <h2 className="font-display text-sm md:text-base uppercase tracking-[0.35em] text-gold-200 text-center">{children}</h2>
+      <span className="h-px w-10 md:w-16 bg-gold-500/50" />
+    </div>
+  );
+}
 
+function GuestPlaque({ icon, name, title, role }: { icon: 'cross' | 'star'; name: string; title?: string; role: string }) {
+  return (
+    <div className="relative overflow-hidden rounded-[3px] bg-gradient-to-b from-velvet-800 via-velvet-900 to-ink px-6 pt-12 pb-10 sm:px-8 text-center shadow-[0_30px_70px_-25px_rgba(0,0,0,0.9)]">
+      {/* spotlight from above */}
+      <div className="absolute -top-24 left-1/2 -translate-x-1/2 w-[140%] h-64 bg-[radial-gradient(ellipse_at_top,rgba(255,232,180,0.22),transparent_65%)] pointer-events-none" />
+      <div className="absolute inset-2 border border-gold-400/40 rounded-[2px] pointer-events-none" />
+      <div className="absolute inset-[13px] border border-gold-400/15 pointer-events-none" />
 
-  const targetDate = new Date('2026-08-29T18:30:00');
-  const [timeLeft, setTimeLeft] = useState({
-    days: 0,
-    hours: 0,
-    minutes: 0,
-    seconds: 0,
-    isCompleted: false
-  });
+      <div className="relative">
+        <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full border border-gold-400/60 text-gold-300 bg-ink/40">
+          {icon === 'cross' ? (
+            <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round">
+              <path d="M12 3v18M7 8h10" />
+            </svg>
+          ) : (
+            <svg viewBox="0 0 100 100" className="h-6 w-6" fill="currentColor">
+              <path d="M 50 4 L 60 40 L 96 50 L 60 60 L 50 96 L 40 60 L 4 50 L 40 40 Z" />
+            </svg>
+          )}
+        </span>
 
-  useEffect(() => {
-    const calculateTimeLeft = () => {
-      const now = new Date();
-      const difference = targetDate.getTime() - now.getTime();
-      
-      if (difference <= 0) {
-        setTimeLeft(prev => ({ ...prev, isCompleted: true }));
-        return;
-      }
+        <p className="mt-6 font-display text-[10px] uppercase tracking-[0.45em] text-gold-400">{role}</p>
+        <h3 className="mt-4 font-display text-lg sm:text-xl font-semibold uppercase tracking-[0.1em] text-stone-50 leading-snug">{name}</h3>
+        {title && <p className="mt-2 font-display text-xs uppercase tracking-[0.3em] text-gold-300/90">{title}</p>}
 
-      setTimeLeft({
-        days: Math.floor(difference / (1000 * 60 * 60 * 24)),
-        hours: Math.floor((difference / (1000 * 60 * 60)) % 24),
-        minutes: Math.floor((difference / 1000 / 60) % 60),
-        seconds: Math.floor((difference / 1000) % 60),
-        isCompleted: false
-      });
-    };
+        <div className="mx-auto my-5 h-px w-16 bg-gradient-to-r from-transparent via-gold-400/70 to-transparent" />
 
-    calculateTimeLeft();
-    const timer = setInterval(calculateTimeLeft, 1000);
-    return () => clearInterval(timer);
-  }, []);
+        <p className="font-serif italic text-base sm:text-lg text-stone-300">
+          will grace the occasion as the
+          <br />
+          <span className="not-italic font-display text-sm sm:text-base tracking-[0.18em] uppercase text-gold-gradient font-semibold">{role}</span>
+        </p>
+      </div>
+    </div>
+  );
+}
 
-
+export default function InvitationCard() {
+  const guest = getGuestName();
+  const left = useCountdown(EVENT.startsAt);
 
   return (
-    <div id="invitation-details-container" className="flex flex-col items-center w-full">
-      
-      {/* ULTRA PREMIUM CARD FRONT */}
+    <div id="invitation" className="w-full flex flex-col items-center">
+      {/* ================= THE FORMAL CARD ================= */}
       <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 1, ease: [0.22, 1, 0.36, 1] }}
-        className="w-full max-w-[800px] bg-[#fdfbf7] p-4 md:p-8 rounded-sm shadow-[0_20px_60px_-15px_rgba(0,0,0,0.1),0_0_20px_rgba(179,143,77,0.05)] relative overflow-hidden"
+        {...reveal}
+        className="relative w-full max-w-[800px] p-2 sm:p-3 rounded-[4px] bg-gradient-to-b from-velvet-700 via-velvet-800 to-velvet-900 shadow-[0_50px_120px_-20px_rgba(0,0,0,0.95)]"
       >
-        {/* Subtle floral watermark in background */}
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full h-full opacity-[0.03] pointer-events-none flex items-center justify-center">
-          <svg viewBox="0 0 200 200" className="w-[120%] h-[120%] fill-gold-900 animate-[spin_120s_linear_infinite]">
-             <path d="M100,20 C120,60 180,80 180,100 C180,120 120,140 100,180 C80,140 20,120 20,100 C20,80 80,60 100,20 Z" />
-             <path d="M100,40 C110,70 160,90 160,100 C160,110 110,130 100,160 C90,130 40,110 40,100 C40,90 90,70 100,40 Z" transform="rotate(45 100 100)" />
-          </svg>
+        <div className="absolute inset-[3px] rounded-[3px] border border-gold-400/50 pointer-events-none" />
+        {/* Gold light travelling around the edge */}
+        <div className="edge-light" aria-hidden="true">
+          <span className="halo" />
+          <span />
+        </div>
+      <article className="relative paper rounded-[2px] text-stone-800 shadow-[0_0_0_1px_rgba(198,167,107,0.6),inset_0_0_60px_rgba(131,96,48,0.08)]">
+        <div className="relative px-6 pt-14 pb-16 sm:px-12 md:px-20 md:pt-20 md:pb-24 text-center">
+          {/* Frames */}
+          <div className="absolute inset-3 md:inset-5 border border-gold-600/40 pointer-events-none" />
+          <div className="absolute inset-[18px] md:inset-[28px] border border-gold-600/20 pointer-events-none" />
+          <Corner className="absolute top-3 left-3 md:top-5 md:left-5" />
+          <Corner className="absolute top-3 right-3 md:top-5 md:right-5 rotate-90" />
+          <Corner className="absolute bottom-3 right-3 md:bottom-5 md:right-5 rotate-180" />
+          <Corner className="absolute bottom-3 left-3 md:bottom-5 md:left-5 -rotate-90" />
+
+          {/* Watermark crest */}
+          <div className="absolute inset-0 flex items-center justify-center pointer-events-none opacity-[0.035] grayscale">
+            <CollegeLogo className="w-[62%] max-w-[380px] translate-y-[18%]" />
+          </div>
+
+          <div className="relative">
+            <CollegeLogo className="w-24 md:w-32 mx-auto drop-shadow-[0_6px_14px_rgba(131,96,48,0.25)]" />
+
+            {/* Hosts */}
+            <p className="mt-8 font-display text-[13px] sm:text-base md:text-lg uppercase tracking-[0.22em] text-stone-900 leading-relaxed">
+              {EVENT.hosts}
+            </p>
+            <p className="font-serif italic text-lg text-stone-500 my-1">of</p>
+            <p className="font-display text-base sm:text-xl md:text-2xl font-semibold uppercase tracking-[0.16em] text-velvet-700 leading-snug">
+              {EVENT.college}
+            </p>
+
+            <p className="mt-7 font-serif italic text-lg sm:text-xl md:text-2xl text-stone-600">
+              request the honour of your presence
+            </p>
+
+            {/* Guest line (filled from ?guest=…) */}
+            <div className="mx-auto mt-5 mb-6 max-w-md min-h-[3rem] dotted-line flex items-end justify-center pb-1.5">
+              {guest && <span className="font-cursive text-3xl sm:text-4xl text-gold-700 leading-none">{guest}</span>}
+            </div>
+
+            <p className="font-serif italic text-lg sm:text-xl text-stone-600">at the</p>
+            <p className="font-display text-sm sm:text-base uppercase tracking-[0.45em] text-stone-800 mt-1">
+              {EVENT.kind}
+            </p>
+
+            {/* Title */}
+            <div className="relative my-6 md:my-8">
+              <StaffFlourish className="w-52 sm:w-64 mx-auto mb-2 opacity-80" />
+              <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[90%] h-[70%] bg-velvet-700/[0.06] blur-2xl rounded-full" />
+              <h1 className="relative font-deco font-bold text-[2.15rem] leading-[1.1] sm:text-5xl md:text-6xl tracking-[0.06em] text-velvet-700">
+                <span className="text-gold-600 font-serif font-normal">“</span>Domus Crescendi<span className="text-gold-600 font-serif font-normal">”</span>
+              </h1>
+            </div>
+
+            <p className="font-serif text-lg sm:text-xl md:text-2xl text-stone-700">
+              on <span className="font-semibold text-stone-900">{EVENT.dateLong}</span>, {EVENT.timeLong}
+            </p>
+            <p className="mt-2 font-serif text-lg sm:text-xl md:text-2xl text-stone-700">
+              at the <span className="font-semibold text-stone-900">{EVENT.venue}</span>, {EVENT.venueTown}
+            </p>
+
+            <Divider className="my-10 md:my-12" symbol="note" />
+
+            {/* Seating note */}
+            <div className="mx-auto max-w-lg border-y border-gold-600/30 py-4 px-2">
+              <p className="font-serif italic text-base sm:text-lg text-stone-600 leading-relaxed">
+                Guests are kindly requested to be seated by{' '}
+                <span className="not-italic font-semibold text-stone-900">{EVENT.seatedBy}</span> to ensure the smooth
+                commencement of the event.
+              </p>
+            </div>
+          </div>
         </div>
 
-        {/* Ultra Premium Ornate Inner Border Frame */}
-        <div className="relative w-full h-full p-8 md:p-14 text-center overflow-hidden flex flex-col items-center">
-          
-          {/* Outer Thin Border */}
-          <div className="absolute inset-2 border-[1px] border-gold-300/50 pointer-events-none" />
-          
-          {/* Inner Thicker Border */}
-          <div className="absolute inset-3 border-[2px] border-gold-200/40 pointer-events-none" />
-          
-          {/* Elegant SVG Corner Filigrees */}
-          {/* Top Left */}
-          <svg className="absolute top-4 left-4 w-12 h-12 text-gold-400 pointer-events-none" viewBox="0 0 100 100" fill="none" stroke="currentColor" strokeWidth="1.5">
-            <path d="M 0 0 L 100 0 C 80 20 20 80 0 100 Z" fill="currentColor" opacity="0.1" stroke="none" />
-            <path d="M 10 10 L 50 10 C 30 20 20 30 10 50 Z" />
-            <circle cx="20" cy="20" r="3" fill="currentColor" />
-          </svg>
-          {/* Top Right */}
-          <svg className="absolute top-4 right-4 w-12 h-12 text-gold-400 pointer-events-none rotate-90" viewBox="0 0 100 100" fill="none" stroke="currentColor" strokeWidth="1.5">
-            <path d="M 0 0 L 100 0 C 80 20 20 80 0 100 Z" fill="currentColor" opacity="0.1" stroke="none" />
-            <path d="M 10 10 L 50 10 C 30 20 20 30 10 50 Z" />
-            <circle cx="20" cy="20" r="3" fill="currentColor" />
-          </svg>
-          {/* Bottom Right */}
-          <svg className="absolute bottom-4 right-4 w-12 h-12 text-gold-400 pointer-events-none rotate-180" viewBox="0 0 100 100" fill="none" stroke="currentColor" strokeWidth="1.5">
-            <path d="M 0 0 L 100 0 C 80 20 20 80 0 100 Z" fill="currentColor" opacity="0.1" stroke="none" />
-            <path d="M 10 10 L 50 10 C 30 20 20 30 10 50 Z" />
-            <circle cx="20" cy="20" r="3" fill="currentColor" />
-          </svg>
-          {/* Bottom Left */}
-          <svg className="absolute bottom-4 left-4 w-12 h-12 text-gold-400 pointer-events-none -rotate-90" viewBox="0 0 100 100" fill="none" stroke="currentColor" strokeWidth="1.5">
-            <path d="M 0 0 L 100 0 C 80 20 20 80 0 100 Z" fill="currentColor" opacity="0.1" stroke="none" />
-            <path d="M 10 10 L 50 10 C 30 20 20 30 10 50 Z" />
-            <circle cx="20" cy="20" r="3" fill="currentColor" />
-          </svg>
-
-          {/* Delicate Cross Ornament */}
-          <div className="mb-10 text-gold-600 flex justify-center relative z-10 w-full drop-shadow-[0_2px_4px_rgba(179,143,77,0.2)]">
-            <svg className="w-16 h-16" viewBox="0 0 100 100" fill="none" stroke="currentColor">
-              <path d="M 50 15 L 50 85 M 25 35 L 75 35" strokeWidth="2" />
-              <circle cx="50" cy="35" r="12" strokeWidth="1" strokeDasharray="2 3" />
-              <path d="M 50 15 L 56 25 L 50 40 L 44 25 Z" fill="currentColor" opacity="0.15" stroke="none" />
-            </svg>
-          </div>
-
-          {/* Scripture Quote */}
-          <div className="max-w-md mx-auto mb-14 relative z-10">
-            <p className="font-serif italic text-lg md:text-2xl text-stone-600/90 leading-[1.8] tracking-wide">
-              “I am the living bread that came down from heaven. Whoever eats this bread will live forever.”
-            </p>
-            <div className="flex items-center justify-center gap-4 mt-6">
-              <div className="w-8 h-[1px] bg-gold-300/60" />
-              <p className="font-display text-[9px] md:text-[11px] tracking-[0.4em] uppercase text-gold-700 font-semibold">
-                John 6:51
-              </p>
-              <div className="w-8 h-[1px] bg-gold-300/60" />
-            </div>
-          </div>
-
-          {/* Majestic Portrait Area */}
-          <div className="my-14 flex flex-col items-center relative z-10">
-            {/* Subtle glow behind the portrait */}
-            <div className="absolute inset-0 bg-gold-400/10 blur-3xl rounded-full scale-110 pointer-events-none" />
-            
-            <div className="relative group w-56 h-[320px] md:w-[300px] md:h-[420px] rounded-[120px] border-[3px] border-gold-200 p-2.5 bg-white shadow-[0_15px_50px_-10px_rgba(179,143,77,0.25)] transition-all duration-700 hover:shadow-[0_25px_60px_-10px_rgba(179,143,77,0.35)] hover:-translate-y-2">
-              <div className="absolute -inset-2 border border-gold-300/30 rounded-[130px] pointer-events-none" />
-              <div className="relative w-full h-full rounded-[105px] overflow-hidden">
-                <img
-                  src="/ayaan.jpeg"
-                  alt="Ayaan Franchesco"
-                  className="w-full h-full object-cover rounded-[105px] transition-transform duration-1000 group-hover:scale-110"
-                />
-              </div>
-            </div>
-          </div>
-
-          {/* Core Invitation Text */}
-          <div className="space-y-7 text-stone-700 max-w-2xl mx-auto relative z-10">
-            <p className="font-serif italic text-xl md:text-2xl text-gold-700 tracking-wide">
-              By the grace of God,
-            </p>
-            <p className="font-sans text-[10px] md:text-xs uppercase tracking-[0.35em] text-stone-500 font-medium">
-              We are delighted to invite you to celebrate the
-            </p>
-            
-            <div className="relative py-4 flex justify-center w-full">
-              <h2 className="font-display text-4xl md:text-5xl lg:text-6xl font-medium text-stone-900 tracking-[0.1em] drop-shadow-sm text-center ml-[0.1em]">
-                FIRST HOLY COMMUNION
-              </h2>
-            </div>
-            
-            <p className="font-sans text-[10px] md:text-xs uppercase tracking-[0.35em] text-stone-500 font-medium">
-              of our beloved son,
-            </p>
-
-            <h1 className="font-cursive text-5xl sm:text-6xl md:text-[5.5rem] lg:text-[7rem] text-gold-600 py-6 px-2 tracking-wide drop-shadow-[0_2px_4px_rgba(179,143,77,0.15)] leading-[1.2]">
-              Ayaan Franchesco
-            </h1>
-
-            <p className="font-serif italic text-lg md:text-xl text-stone-600 max-w-sm mx-auto leading-relaxed">
-              as he received the Holy Eucharist for the first time.
-            </p>
-          </div>
-
-          {/* Majestic Divider */}
-          <div className="flex items-center justify-center gap-6 my-16 relative z-10 w-full max-w-md mx-auto">
-            <div className="h-[1px] flex-1 bg-gradient-to-r from-transparent via-gold-300 to-transparent" />
-            <svg className="w-8 h-8 text-gold-500" viewBox="0 0 100 100" fill="currentColor">
-              <path d="M 50 10 L 60 40 L 90 50 L 60 60 L 50 90 L 40 60 L 10 50 L 40 40 Z" />
-            </svg>
-            <div className="h-[1px] flex-1 bg-gradient-to-l from-transparent via-gold-300 to-transparent" />
-          </div>
-
-          {/* Date, Time & Venue Block - Refined Typography */}
-          <p className="font-serif text-xl md:text-2xl text-stone-600 italic mt-12 mb-8 text-center relative z-10">
-            Please join us;
-          </p>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-12 max-w-2xl mx-auto text-center md:text-left relative z-10 px-4">
-            <div className="flex flex-col items-center md:items-end md:pr-14 md:border-r border-gold-300/40 relative">
-              <span className="font-display text-[11px] uppercase tracking-[0.4em] text-gold-700 font-bold mb-4 block">When</span>
-              <p className="font-serif text-2xl md:text-3xl text-stone-900 mb-1">Saturday</p>
-              <p className="font-display text-3xl md:text-4xl text-gold-600 my-2 font-medium tracking-[0.15em] drop-shadow-sm">29 . 08 . 26</p>
-              <span className="font-display text-[11px] uppercase tracking-[0.4em] text-gold-700 font-bold mt-8 mb-3 block">What Time</span>
-              <p className="font-serif text-xl text-stone-600/90 italic">At 06.30 PM</p>
-            </div>
-
-            <div className="flex flex-col items-center md:items-start md:pl-14">
-              <span className="font-display text-[11px] uppercase tracking-[0.4em] text-gold-700 font-bold mb-4 block">Where</span>
-              <p className="font-serif text-2xl md:text-3xl text-stone-900 mb-2">Grandeeza Hotel</p>
-              <p className="font-serif text-xl text-stone-600/90 italic leading-relaxed mt-2">
-                772, Colombo Road,<br/>
-                Kurana, Negombo
-              </p>
-            </div>
-          </div>
-
-          {/* Host Signatures */}
-          <div className="mt-24 mb-6 relative z-10">
-            <p className="font-display text-[10px] uppercase tracking-[0.4em] text-stone-400 mb-5">With Love & Blessings</p>
-            <p className="font-serif text-stone-800 text-lg sm:text-xl md:text-3xl italic tracking-wide whitespace-nowrap">
-              Gayan Perera & Irani Jayamanna
-            </p>
-          </div>
-
+      </article>
+        {/* Wax seal */}
+        <div className="absolute left-1/2 -bottom-10 -translate-x-1/2 z-10">
+          <WaxSeal className="w-20 h-20 sm:w-24 sm:h-24 text-base sm:text-lg" />
         </div>
       </motion.div>
 
-
-
-      {/* COUNTDOWN TIMER SECTION */}
-      <div className="w-full max-w-3xl mt-24 text-center px-4">
-        <div className="flex items-center justify-center gap-4 mb-8">
-          <div className="w-12 h-[1px] bg-gold-300/50" />
-          <h3 className="font-display text-xs uppercase tracking-[0.3em] text-gold-600 font-semibold">
-            Anticipating the Day
-          </h3>
-          <div className="w-12 h-[1px] bg-gold-300/50" />
-        </div>
-        
-        {timeLeft.isCompleted ? (
-          <div className="bg-[#fdfbf7] border border-gold-200/50 p-8 rounded-sm shadow-sm max-w-xl mx-auto">
-            <p className="font-serif text-xl text-gold-700 italic">"The sacred day has arrived. Thank you for your blessings!"</p>
+      {/* ================= DISTINGUISHED GUESTS ================= */}
+      <motion.section {...reveal} className="w-full max-w-4xl mt-32">
+        <SectionTitle>Distinguished Guests</SectionTitle>
+        <div className="relative grid md:grid-cols-[1fr_auto_1fr] items-stretch gap-6 md:gap-0">
+          <GuestPlaque
+            icon="cross"
+            name={EVENT.chiefGuest.name}
+            title={EVENT.chiefGuest.title}
+            role={EVENT.chiefGuest.role}
+          />
+          <div className="flex items-center justify-center md:px-6">
+            <span className="flex h-14 w-14 items-center justify-center rounded-full border border-gold-400/50 bg-ink font-display text-[11px] tracking-[0.3em] pl-[0.3em] text-gold-300 shadow-[0_0_30px_-6px_rgba(198,167,107,0.5)]">
+              AND
+            </span>
           </div>
-        ) : (
-          <div className="grid grid-cols-4 gap-4 md:gap-8 max-w-2xl mx-auto">
-            {[
-              { label: 'Days', val: timeLeft.days },
-              { label: 'Hours', val: timeLeft.hours },
-              { label: 'Minutes', val: timeLeft.minutes },
-              { label: 'Seconds', val: timeLeft.seconds },
-            ].map((unit, index) => (
-              <div key={index} className="flex flex-col items-center">
-                <div className="w-16 h-16 md:w-24 md:h-24 bg-white border border-gold-200/60 rounded-full flex flex-col items-center justify-center shadow-[0_10px_30px_-10px_rgba(179,143,77,0.15)] mb-3 relative overflow-hidden">
-                  {/* Subtle inner ring */}
-                  <div className="absolute inset-1 border border-gold-100 rounded-full" />
-                  <span className="font-display text-2xl md:text-4xl font-normal text-stone-800">
-                    {String(unit.val).padStart(2, '0')}
-                  </span>
+          <GuestPlaque icon="star" name={EVENT.guestOfHonour.name} role={EVENT.guestOfHonour.role} />
+        </div>
+      </motion.section>
+
+      {/* ================= ADMISSION TICKET ================= */}
+      <motion.section {...reveal} className="w-full max-w-4xl mt-32">
+        <SectionTitle>Your Admission</SectionTitle>
+        <div className="relative flex flex-col md:flex-row rounded-md overflow-hidden shadow-[0_30px_80px_-20px_rgba(0,0,0,0.9)]">
+          {/* Main ticket */}
+          <div className="relative flex-1 bg-gradient-to-br from-velvet-700 via-velvet-800 to-velvet-900 p-7 sm:p-10">
+            <div className="absolute inset-2.5 border border-gold-400/40 rounded-[3px] pointer-events-none" />
+            <div className="absolute inset-0 opacity-[0.07] pointer-events-none bg-[repeating-linear-gradient(135deg,#eadbba_0_1px,transparent_1px_10px)]" />
+            <div className="relative flex items-center justify-between gap-4">
+              <p className="font-display text-[10px] sm:text-[11px] uppercase tracking-[0.4em] text-gold-300">Admit · Invited Guest</p>
+              <p className="font-display text-[10px] uppercase tracking-[0.3em] text-gold-300/60 hidden sm:block">{EVENT.collegeShort}</p>
+            </div>
+            <h3 className="relative mt-5 font-deco font-bold text-3xl sm:text-5xl tracking-[0.05em] text-gold-gradient leading-tight">
+              Domus Crescendi
+            </h3>
+            <p className="relative mt-1 font-serif italic text-lg text-gold-100/80">
+              {guest ? <>for <span className="font-cursive not-italic text-3xl text-gold-100">{guest}</span></> : 'A Talent Show by the students of Christ King College'}
+            </p>
+            <div className="relative mt-8 grid grid-cols-3 gap-3 sm:gap-6 border-t border-gold-400/25 pt-6">
+              {[
+                { label: 'Date', main: '19 Dec', sub: `${EVENT.weekday} · 2026` },
+                { label: 'Curtain Up', main: '3.00 pm', sub: 'Onwards' },
+                { label: 'Venue', main: 'Holy Cross', sub: 'Auditorium, Gampaha' },
+              ].map((c) => (
+                <div key={c.label}>
+                  <p className="font-display text-[9px] sm:text-[10px] uppercase tracking-[0.3em] text-gold-300/70">{c.label}</p>
+                  <p className="mt-1.5 font-display text-base sm:text-2xl text-stone-50 tracking-[0.04em]">{c.main}</p>
+                  <p className="mt-0.5 font-serif italic text-xs sm:text-sm text-stone-300/70">{c.sub}</p>
                 </div>
-                <span className="font-display text-[9px] md:text-[10px] uppercase tracking-[0.2em] text-stone-500">
-                  {unit.label}
-                </span>
+              ))}
+            </div>
+          </div>
+
+          {/* Perforation + notches */}
+          <div className="relative md:w-0">
+            <div className="hidden md:block absolute inset-y-3 -left-px w-[2px] perf-v" />
+            <div className="md:hidden absolute inset-x-3 -top-px h-[2px] perf-h" />
+            <span className="absolute hidden md:block -top-4 -left-4 h-8 w-8 rounded-full bg-ink" />
+            <span className="absolute hidden md:block -bottom-4 -left-4 h-8 w-8 rounded-full bg-ink" />
+            <span className="absolute md:hidden -top-4 -left-4 h-8 w-8 rounded-full bg-ink" />
+            <span className="absolute md:hidden -top-4 -right-4 h-8 w-8 rounded-full bg-ink" />
+          </div>
+
+          {/* Stub */}
+          <div className="relative md:w-60 bg-gradient-to-br from-gold-200 via-gold-300 to-gold-500 text-velvet-900 p-7 flex md:flex-col items-center justify-between md:justify-center gap-4 text-center">
+            <div>
+              <p className="font-display text-[9px] uppercase tracking-[0.35em] text-velvet-800/80">Please be seated by</p>
+              <p className="mt-1 font-display text-3xl sm:text-4xl font-bold tracking-[0.04em]">2.30 pm</p>
+            </div>
+            <div className="h-px w-16 bg-velvet-900/30 hidden md:block" />
+            <div className="md:mt-1">
+              <p className="font-display text-[9px] uppercase tracking-[0.35em] text-velvet-800/80">No.</p>
+              <p className="font-display text-sm tracking-[0.25em]">2026 · 12 · 19</p>
+            </div>
+          </div>
+        </div>
+      </motion.section>
+
+      {/* ================= COUNTDOWN ================= */}
+      <motion.section {...reveal} className="w-full max-w-3xl mt-24 text-center">
+        <SectionTitle>Until the Curtain Rises</SectionTitle>
+        {left.done ? (
+          <p className="font-serif italic text-2xl text-gold-200">The stage is set — the show has begun!</p>
+        ) : (
+          <div className="grid grid-cols-4 gap-3 sm:gap-6 max-w-xl mx-auto">
+            {[
+              { label: 'Days', val: left.days },
+              { label: 'Hours', val: left.hours },
+              { label: 'Minutes', val: left.minutes },
+              { label: 'Seconds', val: left.seconds },
+            ].map((u) => (
+              <div key={u.label} className="flex flex-col items-center">
+                <div className="w-full aspect-square max-w-[110px] rounded-full border border-gold-500/40 bg-velvet-900/60 shadow-[inset_0_0_30px_rgba(0,0,0,0.6),0_0_30px_-8px_rgba(198,167,107,0.35)] flex items-center justify-center">
+                  <span className="font-display text-2xl sm:text-4xl text-gold-100 tabular-nums">{String(u.val).padStart(2, '0')}</span>
+                </div>
+                <span className="mt-3 font-display text-[9px] sm:text-[10px] uppercase tracking-[0.3em] text-stone-400">{u.label}</span>
               </div>
             ))}
           </div>
         )}
-      </div>
+      </motion.section>
 
-      {/* MAP & LOCATION INTEGRATION */}
-      <div className="w-full max-w-4xl mt-32 px-4 mb-10">
-        <div className="flex items-center justify-center gap-4 mb-12">
-          <div className="w-16 h-[1px] bg-gold-300/50" />
-          <h2 className="font-display text-lg md:text-xl uppercase tracking-[0.2em] text-stone-800 font-medium">The Venue</h2>
-          <div className="w-16 h-[1px] bg-gold-300/50" />
-        </div>
+      {/* ================= VENUE ================= */}
+      <motion.section {...reveal} id="venue" className="w-full max-w-4xl mt-28">
+        <SectionTitle>The Venue</SectionTitle>
+        <div className="grid md:grid-cols-5 rounded-sm overflow-hidden border border-gold-500/25">
+          <div className="md:col-span-2 bg-paper text-stone-800 p-10 flex flex-col items-center md:items-start text-center md:text-left">
+            <span className="h-12 w-12 rounded-full bg-velvet-700 text-gold-200 flex items-center justify-center">
+              <MapPin className="h-5 w-5" />
+            </span>
+            <h3 className="mt-6 font-display text-xl md:text-2xl uppercase tracking-[0.08em] text-velvet-700 leading-snug">
+              {EVENT.venue}
+            </h3>
+            <p className="mt-2 font-serif italic text-lg text-stone-600">Holy Cross College, {EVENT.venueTown}, Sri Lanka</p>
+            <a
+              href={EVENT.mapUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-8 inline-flex items-center gap-3 bg-velvet-700 hover:bg-velvet-600 text-gold-100 px-7 py-3.5 rounded-sm font-display text-[10px] uppercase tracking-[0.25em] transition-colors"
+            >
+              <Navigation className="h-3.5 w-3.5" /> Get Directions
+            </a>
+          </div>
 
-        <div className="bg-[#fdfbf7] p-2 rounded-sm border border-gold-200/40 shadow-[0_20px_50px_-15px_rgba(0,0,0,0.05)]">
-          <div className="border border-gold-300/30 flex flex-col lg:flex-row h-auto lg:h-[400px]">
-            {/* Left Column: Details */}
-            <div className="w-full lg:w-2/5 p-10 md:p-14 flex flex-col justify-center items-center lg:items-start text-center lg:text-left bg-white/50 border-b lg:border-b-0 lg:border-r border-gold-300/30">
-              <div className="h-12 w-12 bg-gold-50 rounded-full flex items-center justify-center mb-6">
-                <MapPin className="h-5 w-5 text-gold-600" />
-              </div>
-              <h3 className="font-serif text-3xl text-stone-900 mb-3">Grandeeza Hotel</h3>
-              <p className="font-sans text-sm text-stone-500 leading-relaxed mb-8 max-w-xs">
-                772, Colombo Road, <br/>Kurana, Negombo, <br/>Sri Lanka
-              </p>
-              <a
-                href="https://maps.google.com/?q=Grandeeza+Hotel+Colombo+Road+Negombo"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-3 bg-stone-900 text-white px-8 py-3.5 rounded-sm text-[10px] font-display uppercase tracking-[0.2em] font-semibold hover:bg-gold-700 transition-colors duration-300"
+          {/* Stylised stage illustration */}
+          <div className="md:col-span-3 relative min-h-[260px] bg-velvet-900 overflow-hidden">
+            <div className="absolute inset-0 spotlight" />
+            <div className="absolute inset-y-0 left-0 w-[22%] velvet" />
+            <div className="absolute inset-y-0 right-0 w-[22%] velvet" />
+            <div className="absolute top-0 inset-x-0 h-10 valance" />
+            <div className="absolute bottom-0 inset-x-0 h-[28%] bg-gradient-to-b from-[#3b2414] to-[#1b0f08] border-t border-gold-700/60" />
+            <div className="absolute inset-0 flex flex-col items-center justify-center text-center px-6">
+              <p className="font-display text-[10px] uppercase tracking-[0.4em] text-gold-200/80">{EVENT.venueTown}</p>
+              <p className="mt-1 font-cursive text-4xl text-gold-100">Auditorium</p>
+            </div>
+            {['15%', '45%', '75%'].map((l, i) => (
+              <span
+                key={l}
+                className="note-drift absolute bottom-[30%] font-serif text-2xl text-gold-300/60"
+                style={{ left: l, animationDelay: `${i * 2.5}s` }}
               >
-                <Navigation className="h-3 w-3" />
-                Live Directions
-              </a>
-            </div>
-
-            {/* Right Column: Custom Visual Map representation */}
-            <div className="w-full lg:w-3/5 h-64 lg:h-full relative bg-[#f7f5f0] overflow-hidden flex items-center justify-center">
-              {/* Elegant SVG Mock Map Design */}
-              <svg className="absolute inset-0 w-full h-full text-stone-300/40" viewBox="0 0 100 100" preserveAspectRatio="none">
-                <path d="M -10 40 Q 30 20 60 70 T 110 80" stroke="#d4af37" strokeWidth="0.5" fill="none" strokeDasharray="3 3" />
-                <path d="M 15 -10 L 25 110" stroke="#e5e0d8" strokeWidth="1.5" />
-                <path d="M 45 -10 L 55 110" stroke="#e5e0d8" strokeWidth="3" />
-                <path d="M 75 -10 L 80 110" stroke="#e5e0d8" strokeWidth="1" />
-                <path d="M -10 60 L 110 50" stroke="#e5e0d8" strokeWidth="2" />
-                <path d="M -10 25 L 110 20" stroke="#b38f4d" strokeWidth="6" opacity="0.2" /> {/* Colombo Rd Accent */}
-              </svg>
-              
-              <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 flex flex-col items-center">
-                <div className="relative">
-                  <div className="absolute -inset-3 rounded-full bg-gold-400 opacity-20 animate-ping" />
-                  <div className="relative h-6 w-6 rounded-full bg-stone-900 border-[3px] border-white flex items-center justify-center shadow-lg">
-                    <span className="text-[10px] text-gold-400 font-bold mb-0.5">†</span>
-                  </div>
-                </div>
-                <div className="mt-3 bg-white/90 backdrop-blur-sm border border-gold-200 px-4 py-1.5 rounded-sm shadow-sm">
-                  <span className="font-display text-[10px] uppercase tracking-[0.2em] text-stone-800 font-medium">Grandeeza</span>
-                </div>
-              </div>
-              
-              {/* Landmark tags */}
-              <span className="absolute top-6 left-8 text-[9px] font-mono text-stone-400 uppercase tracking-widest bg-white/50 px-2 py-1">Negombo Lagoon</span>
-              <span className="absolute bottom-6 right-8 text-[9px] font-mono text-stone-400 uppercase tracking-widest bg-white/50 px-2 py-1">Colombo Rd</span>
-            </div>
+                {i % 2 ? '♫' : '♪'}
+              </span>
+            ))}
           </div>
         </div>
-      </div>
-
+      </motion.section>
     </div>
   );
 }

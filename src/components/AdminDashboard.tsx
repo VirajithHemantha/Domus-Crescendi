@@ -55,7 +55,7 @@ export default function AdminDashboard() {
   };
 
   const handleExportCSV = () => {
-    const headers = ['Name', 'Status', 'Guests Count', 'Dietary Notes', 'Blessing/Wish', 'Date/Time'];
+    const headers = ['Name', 'Status', 'Guests Count', 'Dietary Notes', 'Message', 'Date/Time'];
     const rows = rsvps.map(r => [
       `"${r.name.replace(/"/g, '""')}"`,
       r.status,
@@ -71,7 +71,7 @@ export default function AdminDashboard() {
     const encodedUri = encodeURI(csvContent);
     const link = document.createElement('a');
     link.setAttribute('href', encodedUri);
-    link.setAttribute('download', 'Ayaans_Communion_RSVPs.csv');
+    link.setAttribute('download', 'Domus_Crescendi_RSVPs.csv');
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);

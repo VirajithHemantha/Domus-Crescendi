@@ -4,6 +4,7 @@
   --font-sans: "Inter", sans-serif;
   --font-serif: "Cormorant Garamond", serif;
   --font-display: "Cinzel", serif;
+  --font-deco: "Cinzel Decorative", "Cinzel", serif;
   --font-cursive: "Pinyon Script", cursive;
 
   --color-gold-50: #fbf8f1;
@@ -16,102 +17,251 @@
   --color-gold-700: #836030;
   --color-gold-800: #674a26;
   --color-gold-900: #4e361c;
-  
-  --color-gold-metallic: #d4af37;
-  --color-gold-shimmer: #f3e5ab;
-  --color-cream: #faf8f5;
-  --color-champagne: #f4efe2;
+
+  /* Theatre velvet */
+  --color-velvet-500: #a3243c;
+  --color-velvet-600: #86182f;
+  --color-velvet-700: #6a1124;
+  --color-velvet-800: #4a0b19;
+  --color-velvet-900: #2b0610;
+
+  --color-ink: #12070c;
+  --color-paper: #fbf7ee;
 }
 
-/* Elegant gold gradient utility */
+html { scroll-behavior: smooth; }
+body { background: var(--color-ink); }
+
+/* ---------- Gold treatments ---------- */
 .text-gold-gradient {
-  background: linear-gradient(135deg, #b38f4d 0%, #eadbba 25%, #b38f4d 50%, #fbf8f1 75%, #9e783c 100%);
+  background: linear-gradient(100deg, #9e783c 0%, #eadbba 22%, #c6a76b 40%, #fff6dc 52%, #b38f4d 68%, #eadbba 84%, #9e783c 100%);
   background-size: 200% auto;
   -webkit-background-clip: text;
+  background-clip: text;
   -webkit-text-fill-color: transparent;
-  animation: shine 8s linear infinite;
+  animation: shine 9s linear infinite;
 }
-
 .bg-gold-gradient {
   background: linear-gradient(135deg, #836030 0%, #b38f4d 30%, #eadbba 50%, #b38f4d 70%, #836030 100%);
 }
-
-.border-gold-gradient {
-  border-image: linear-gradient(135deg, #b38f4d, #eadbba, #9e783c, #fbf8f1, #b38f4d) 1;
-}
-
 @keyframes shine {
   0% { background-position: 0% center; }
   100% { background-position: 200% center; }
 }
 
-/* Elegant double border frame */
-.double-gold-border {
-  position: relative;
+/* ---------- Stage curtains ---------- */
+.velvet {
+  background:
+    repeating-linear-gradient(90deg,
+      rgba(0,0,0,0.55) 0px,
+      rgba(0,0,0,0.05) 14px,
+      rgba(255,255,255,0.06) 26px,
+      rgba(0,0,0,0.10) 38px,
+      rgba(0,0,0,0.55) 52px),
+    linear-gradient(180deg, #7a1428 0%, #5a0d1d 55%, #3a0712 100%);
 }
-.double-gold-border::before {
-  content: '';
+.valance {
+  background:
+    linear-gradient(180deg, rgba(0,0,0,0.35), transparent 40%),
+    repeating-linear-gradient(90deg, #6a1124 0 40px, #57101f 40px 80px);
+  -webkit-mask: radial-gradient(40px 22px at 40px 100%, transparent 98%, #000) 0 0 / 80px 100%;
+          mask: radial-gradient(40px 22px at 40px 100%, transparent 98%, #000) 0 0 / 80px 100%;
+}
+
+/* Spotlight cone */
+.spotlight {
+  background: radial-gradient(ellipse 50% 70% at 50% 0%, rgba(255,236,190,0.18), rgba(255,236,190,0.05) 45%, transparent 75%);
+}
+
+/* Paper card */
+.paper {
+  background-color: var(--color-paper);
+  background-image:
+    radial-gradient(rgba(131, 96, 48, 0.035) 1px, transparent 0),
+    radial-gradient(ellipse at center, transparent 55%, rgba(131, 96, 48, 0.08) 100%);
+  background-size: 22px 22px, 100% 100%;
+}
+
+/* Gentle floating notes */
+@keyframes drift {
+  0%   { transform: translateY(0) rotate(-6deg); opacity: 0; }
+  15%  { opacity: 0.55; }
+  85%  { opacity: 0.35; }
+  100% { transform: translateY(-120px) rotate(8deg); opacity: 0; }
+}
+.note-drift { animation: drift 9s ease-in-out infinite; }
+
+/* Twinkling stage lights */
+@keyframes twinkle {
+  0%, 100% { opacity: 0.25; transform: scale(0.85); }
+  50% { opacity: 1; transform: scale(1); }
+}
+.twinkle { animation: twinkle 2.6s ease-in-out infinite; }
+
+/* Dotted guest line */
+.dotted-line {
+  background-image: radial-gradient(circle, #9e783c 1px, transparent 1.4px);
+  background-size: 8px 3px;
+  background-repeat: repeat-x;
+  background-position: bottom;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .text-gold-gradient, .note-drift, .twinkle { animation: none; }
+}
+
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+/* ---------- Premium details ---------- */
+/* Gold bullion fringe hanging under a valance */
+.fringe {
+  height: 14px;
+  background:
+    repeating-linear-gradient(90deg, #eadbba 0 1.5px, #b38f4d 1.5px 3px, transparent 3px 6px);
+  -webkit-mask: linear-gradient(180deg, #000 55%, transparent);
+          mask: linear-gradient(180deg, #000 55%, transparent);
+  filter: drop-shadow(0 3px 3px rgba(0,0,0,0.6));
+}
+
+/* Gold-foil hairline frame */
+.foil-frame {
+  border: 1px solid transparent;
+  background:
+    linear-gradient(var(--frame-bg, #12070c), var(--frame-bg, #12070c)) padding-box,
+    linear-gradient(135deg, #836030, #eadbba 30%, #9e783c 50%, #fff6dc 70%, #836030) border-box;
+}
+
+/* Ticket perforation */
+.perf-v { background-image: radial-gradient(circle, rgba(198,167,107,0.55) 1.2px, transparent 1.6px); background-size: 2px 9px; background-repeat: repeat-y; }
+.perf-h { background-image: radial-gradient(circle, rgba(198,167,107,0.55) 1.2px, transparent 1.6px); background-size: 9px 2px; background-repeat: repeat-x; }
+
+/* Floating gold dust */
+@keyframes dust {
+  0%   { transform: translate3d(0, 0, 0); opacity: 0; }
+  20%  { opacity: var(--o, 0.6); }
+  80%  { opacity: var(--o, 0.6); }
+  100% { transform: translate3d(var(--dx, 20px), -140px, 0); opacity: 0; }
+}
+.dust { animation: dust var(--d, 12s) linear infinite; }
+
+@media (prefers-reduced-motion: reduce) { .dust { animation: none; opacity: 0.3; } }
+
+/* ---------- Light travelling around the card edge ---------- */
+@property --sweep {
+  syntax: '<angle>';
+  initial-value: 0deg;
+  inherits: true;
+}
+@keyframes sweep { to { --sweep: 360deg; } }
+
+.edge-light {
   position: absolute;
-  top: 6px;
-  left: 6px;
-  right: 6px;
-  bottom: 6px;
-  border: 1px solid rgba(179, 143, 77, 0.35);
+  inset: -2px;
+  border-radius: inherit;
   pointer-events: none;
-  border-radius: 4px;
+  animation: sweep 7s linear infinite;
 }
-.double-gold-border::after {
-  content: '';
+.edge-light > span {
   position: absolute;
-  top: 14px;
-  left: 14px;
-  right: 14px;
-  bottom: 14px;
-  border: 1.5px solid rgba(179, 143, 77, 0.15);
+  inset: 0;
+  border-radius: inherit;
+  padding: 2px;
+  background: conic-gradient(from var(--sweep),
+    transparent 0deg 95deg,
+    rgba(234,219,186,0.25) 120deg,
+    #fff6dc 150deg,
+    #c6a76b 162deg,
+    transparent 180deg 275deg,
+    rgba(234,219,186,0.25) 300deg,
+    #fff6dc 330deg,
+    #c6a76b 342deg,
+    transparent 360deg);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+          mask-composite: exclude;
+}
+/* soft halo that follows the bright line */
+.edge-light > span.halo {
+  inset: -6px;
+  padding: 8px;
+  filter: blur(10px);
+  opacity: 0.75;
+}
+
+@media (prefers-reduced-motion: reduce) { .edge-light { animation: none; } }
+
+/* ---------- Hero stage ---------- */
+/* Curtains drawn back into swags */
+.swag-left  { clip-path: polygon(0 0, 100% 0, 92% 14%, 74% 34%, 52% 50%, 40% 58%, 50% 70%, 66% 86%, 78% 100%, 0 100%); }
+.swag-right { clip-path: polygon(0 0, 100% 0, 100% 100%, 22% 100%, 34% 86%, 50% 70%, 60% 58%, 48% 50%, 26% 34%, 8% 14%); }
+
+/* Sweeping spotlight beams */
+.beam {
+  position: absolute;
+  top: -8%;
+  width: min(34vw, 380px);
+  height: 120%;
+  background: linear-gradient(180deg, rgba(255,240,205,0.16), rgba(255,240,205,0.05) 60%, transparent 92%);
+  clip-path: polygon(48% 0, 52% 0, 100% 100%, 0 100%);
+  transform-origin: 50% 0;
+  filter: blur(10px);
+  mix-blend-mode: screen;
   pointer-events: none;
-  border-radius: 2px;
+  z-index: 5;
+}
+.beam-left  { left: 22%; animation: beam-l 10s ease-in-out infinite alternate; }
+.beam-right { left: 78%; animation: beam-r 11s ease-in-out infinite alternate; }
+@keyframes beam-l { from { transform: translateX(-50%) rotate(-26deg); } to { transform: translateX(-50%) rotate(-10deg); } }
+@keyframes beam-r { from { transform: translateX(-50%) rotate(26deg); }  to { transform: translateX(-50%) rotate(10deg); } }
+
+/* Slow sunburst behind the crest */
+.sunburst {
+  background: repeating-conic-gradient(from 0deg, rgba(234,219,186,0.16) 0deg 3deg, transparent 3deg 12deg);
+  -webkit-mask: radial-gradient(circle, #000 18%, transparent 68%);
+          mask: radial-gradient(circle, #000 18%, transparent 68%);
+  border-radius: 50%;
+  animation: spin-slow 80s linear infinite;
+  pointer-events: none;
+}
+@keyframes spin-slow { to { rotate: 360deg; } }
+
+/* Footlights along the stage edge */
+.footlight {
+  width: 10px; height: 5px;
+  border-radius: 10px 10px 0 0;
+  background: #fff1c8;
+  box-shadow: 0 -4px 12px 4px rgba(255,225,160,0.55), 0 -18px 40px 10px rgba(255,210,140,0.12);
+  animation: twinkle 3.2s ease-in-out infinite;
 }
 
-/* Inner card line borders */
-.card-border-line {
-  border: 1px solid rgba(179, 143, 77, 0.2);
+@media (prefers-reduced-motion: reduce) {
+  .beam-left, .beam-right, .sunburst, .footlight { animation: none; }
 }
 
-/* Subtly animated gold sparkles */
-@keyframes float {
-  0%, 100% { transform: translateY(0px) rotate(0deg); opacity: 0.15; }
-  50% { transform: translateY(-12px) rotate(8deg); opacity: 0.7; }
+/* ---------- Opening screen ---------- */
+/* Soft light gliding across the velvet */
+.velvet-sheen {
+  background: linear-gradient(100deg, transparent 35%, rgba(255,214,222,0.07) 47%, rgba(255,240,220,0.11) 50%, rgba(255,214,222,0.07) 53%, transparent 65%);
+  background-size: 300% 100%;
+  animation: sheen 12s ease-in-out infinite;
+  pointer-events: none;
 }
+@keyframes sheen { 0% { background-position: 120% 0; } 100% { background-position: -120% 0; } }
 
-.sparkle {
-  animation: float 5s ease-in-out infinite;
+/* Spotlight cone from above onto the centre of the closed curtain */
+.curtain-spot {
+  position: absolute;
+  top: 0; left: 50%;
+  width: min(90vw, 760px);
+  height: 100%;
+  transform: translateX(-50%);
+  background: linear-gradient(180deg, rgba(255,238,200,0.16), rgba(255,238,200,0.05) 70%, transparent);
+  clip-path: polygon(40% 0, 60% 0, 100% 100%, 0 100%);
+  filter: blur(14px);
+  mix-blend-mode: screen;
+  animation: breathe 6s ease-in-out infinite;
 }
+@keyframes breathe { 0%, 100% { opacity: 0.85; } 50% { opacity: 1; } }
 
-/* Paper texture effect */
-.paper-texture {
-  background-color: #fcfbfa;
-  background-image: 
-    radial-gradient(rgba(179, 143, 77, 0.02) 1px, transparent 0),
-    radial-gradient(rgba(179, 143, 77, 0.01) 2px, transparent 0);
-  background-size: 32px 32px;
-  background-position: 0 0, 16px 16px;
-}
-
-/* Soft gold ambient light */
-.gold-glow {
-  box-shadow: 0 0 30px rgba(179, 143, 77, 0.1);
-}
-
-.gold-glow-strong {
-  box-shadow: 0 0 40px rgba(179, 143, 77, 0.25);
-}
-
-/* Custom hide scrollbars but keep functional */
-.no-scrollbar::-webkit-scrollbar {
-  display: none;
-}
-.no-scrollbar {
-  -ms-overflow-style: none;
-  scrollbar-width: none;
-}
-
+@media (prefers-reduced-motion: reduce) { .velvet-sheen, .curtain-spot { animation: none; } }

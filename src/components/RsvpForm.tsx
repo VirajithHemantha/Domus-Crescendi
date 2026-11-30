@@ -1,140 +1,100 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { CheckCircle, Users, MessageSquare, Coffee, Sparkles, Send, Gift } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { CheckCircle2, XCircle, Users, MessageSquare, Send, Sparkles } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { RsvpEntry, RsvpStatus } from '../types';
+import { EVENT, getGuestName } from '../event';
 
-// Simple Confetti particle system on HTML Canvas
+// Google Apps Script Web App URL (see setup-google-sheet.txt)
+const SCRIPT_URL =
+  'https://script.google.com/macros/s/AKfycbw76lG6B7vDJCGhCTDQaa9PC3rCWOVU-nX3vthiH3ZTWTxN_zfDfWvoax6yM0gg0Z-HHQ/exec';
+
 interface Particle {
-  x: number;
-  y: number;
-  size: number;
-  color: string;
-  speedX: number;
-  speedY: number;
-  rotation: number;
-  rotationSpeed: number;
+  x: number; y: number; size: number; color: string;
+  speedX: number; speedY: number; rotation: number; rotationSpeed: number; note: boolean;
 }
 
+const inputCls =
+  'w-full rounded-sm border border-gold-500/25 bg-ink/60 px-4 py-3 font-sans text-base text-stone-100 placeholder-stone-500 focus:border-gold-400 focus:outline-none focus:ring-1 focus:ring-gold-400/40 transition-colors';
+
 export default function RsvpForm() {
-  const [name, setName] = useState('');
+  const [name, setName] = useState(getGuestName());
   const [status, setStatus] = useState<RsvpStatus>('attending');
   const [guestsCount, setGuestsCount] = useState(1);
-  const [prayerWish, setPrayerWish] = useState('');
+  const [message, setMessage] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [hasSubmitted, setHasSubmitted] = useState(false);
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const animationFrameRef = useRef<number>();
 
-  // Run Canvas Confetti loop when submission is successful
+  // Gold confetti & music notes on success
   useEffect(() => {
-    if (hasSubmitted && canvasRef.current) {
-      const canvas = canvasRef.current;
-      const ctx = canvas.getContext('2d');
-      if (!ctx) return;
-
-      canvas.width = canvas.parentElement?.clientWidth || 600;
-      canvas.height = 300;
-
-      const colors = ['#b38f4d', '#eadbba', '#d4af37', '#fcfbfa', '#f5eedc'];
-      const particles: Particle[] = [];
-
-      // Create particles
-      for (let i = 0; i < 80; i++) {
-        particles.push({
-          x: Math.random() * canvas.width,
-          y: Math.random() * -100 - 10,
-          size: Math.random() * 6 + 4,
-          color: colors[Math.floor(Math.random() * colors.length)],
-          speedX: Math.random() * 4 - 2,
-          speedY: Math.random() * 3 + 2,
-          rotation: Math.random() * 360,
-          rotationSpeed: Math.random() * 4 - 2
-        });
+    if (!hasSubmitted || !canvasRef.current) return;
+    const canvas = canvasRef.current;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    canvas.width = canvas.parentElement?.clientWidth || 600;
+    canvas.height = canvas.parentElement?.clientHeight || 360;
+    const colors = ['#c6a76b', '#eadbba', '#d4af37', '#fff6dc', '#a3243c'];
+    const parts: Particle[] = Array.from({ length: 70 }, () => ({
+      x: Math.random() * canvas.width,
+      y: Math.random() * -120 - 10,
+      size: Math.random() * 6 + 5,
+      color: colors[Math.floor(Math.random() * colors.length)],
+      speedX: Math.random() * 3 - 1.5,
+      speedY: Math.random() * 2.5 + 1.8,
+      rotation: Math.random() * 360,
+      rotationSpeed: Math.random() * 4 - 2,
+      note: Math.random() < 0.3,
+    }));
+    let raf = 0;
+    const tick = () => {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      let active = false;
+      for (const p of parts) {
+        p.x += p.speedX; p.y += p.speedY; p.rotation += p.rotationSpeed;
+        if (p.y < canvas.height) active = true;
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate((p.rotation * Math.PI) / 180);
+        ctx.fillStyle = p.color;
+        if (p.note) {
+          ctx.font = `${p.size * 2.6}px serif`;
+          ctx.fillText('♪', 0, 0);
+        } else {
+          ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 1.4);
+        }
+        ctx.restore();
       }
-
-      const animate = () => {
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-        let active = false;
-
-        particles.forEach(p => {
-          p.y += p.speedY;
-          p.x += p.speedX;
-          p.rotation += p.rotationSpeed;
-
-          if (p.y < canvas.height) {
-            active = true;
-          }
-
-          ctx.save();
-          ctx.translate(p.x, p.y);
-          ctx.rotate((p.rotation * Math.PI) / 180);
-          ctx.fillStyle = p.color;
-          // draw small confetti rectangles or circles
-          if (p.size % 2 === 0) {
-            ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 1.5);
-          } else {
-            ctx.beginPath();
-            ctx.arc(0, 0, p.size / 2, 0, Math.PI * 2);
-            ctx.fill();
-          }
-          ctx.restore();
-        });
-
-        if (active) {
-          animationFrameRef.current = requestAnimationFrame(animate);
-        }
-      };
-
-      animate();
-
-      return () => {
-        if (animationFrameRef.current) {
-          cancelAnimationFrame(animationFrameRef.current);
-        }
-      };
-    }
+      if (active) raf = requestAnimationFrame(tick);
+    };
+    tick();
+    return () => cancelAnimationFrame(raf);
   }, [hasSubmitted]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) return;
-
     setIsSubmitting(true);
 
-    const newRsvp: RsvpEntry = {
+    const entry: RsvpEntry = {
       id: 'rsvp-' + Date.now(),
       name: name.trim(),
       status,
       guestsCount: status === 'attending' ? guestsCount : 0,
-      prayerWish: prayerWish.trim() || undefined,
-      timestamp: new Date().toISOString()
+      prayerWish: message.trim() || undefined,
+      timestamp: new Date().toISOString(),
     };
 
     try {
-      // Google Apps Script Web App URL
-      const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbw76lG6B7vDJCGhCTDQaa9PC3rCWOVU-nX3vthiH3ZTWTxN_zfDfWvoax6yM0gg0Z-HHQ/exec';
-      
-      if (SCRIPT_URL !== 'YOUR_GOOGLE_APPS_SCRIPT_URL_HERE') {
-        await fetch(SCRIPT_URL, {
-          method: 'POST',
-          mode: 'no-cors', // Required for Google Apps Script to avoid CORS preflight errors
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify(newRsvp),
-        });
-      } else {
-        // Fallback simulate delay if URL is not set
-        await new Promise(resolve => setTimeout(resolve, 1200));
-      }
-
+      await fetch(SCRIPT_URL, {
+        method: 'POST',
+        mode: 'no-cors', // Apps Script does not answer CORS preflights
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(entry),
+      });
+    } catch (err) {
+      console.error('Error submitting RSVP:', err);
+    } finally {
       setIsSubmitting(false);
-      setHasSubmitted(true);
-    } catch (error) {
-      console.error('Error submitting form:', error);
-      setIsSubmitting(false);
-      // You could add error state here, but for now we'll just show the success state
-      // so the user doesn't get stuck if there's a network issue.
       setHasSubmitted(true);
     }
   };
@@ -143,190 +103,157 @@ export default function RsvpForm() {
     setName('');
     setStatus('attending');
     setGuestsCount(1);
-    setPrayerWish('');
+    setMessage('');
     setHasSubmitted(false);
   };
 
+  const choice = (active: boolean) =>
+    `rounded-sm border py-4 px-3 font-display text-[11px] sm:text-xs uppercase tracking-[0.2em] transition-all duration-300 flex items-center justify-center gap-2 cursor-pointer ${
+      active
+        ? 'border-gold-400 bg-gold-500/15 text-gold-100 shadow-[0_0_24px_-8px_rgba(198,167,107,0.6)]'
+        : 'border-gold-500/20 bg-ink/40 text-stone-400 hover:border-gold-500/40 hover:text-stone-200'
+    }`;
+
   return (
-    <div id="rsvp-and-wishes-section" className="w-full max-w-2xl px-4 mt-20">
-      
-      {/* RSVP HEADER */}
-      <div className="text-center mb-8 px-4">
-        <p className="font-serif text-lg md:text-xl text-stone-600 italic mb-6 max-w-xl mx-auto leading-relaxed">
-          Your presence will be a treasured blessing as we gather with family and friends to celebrate this sacred milestone.
+    <section id="rsvp" className="w-full max-w-2xl mt-28 scroll-mt-24">
+      <div className="text-center mb-10">
+        <p className="font-display text-[10px] uppercase tracking-[0.45em] text-gold-400">R.S.V.P.</p>
+        <h2 className="mt-3 font-serif text-3xl md:text-4xl text-stone-100">Kindly Confirm Your Attendance</h2>
+        <p className="mt-4 font-serif italic text-lg text-stone-400 max-w-lg mx-auto leading-relaxed">
+          Your presence will be an honour and an encouragement to our young talents on {EVENT.dateLong}.
         </p>
-        <h2 className="font-serif text-3xl md:text-4xl text-stone-800 font-semibold mt-2">Kindly Respond (RSVP)</h2>
-        <div className="w-16 h-[1px] bg-gold-300 mx-auto mt-4" />
       </div>
 
-      <div className="bg-cream paper-texture rounded-xl border border-gold-300/30 gold-glow overflow-hidden relative">
+      <div className="relative rounded-sm border border-gold-500/25 bg-gradient-to-b from-velvet-900/80 to-ink overflow-hidden shadow-[0_30px_80px_-30px_rgba(0,0,0,0.9)]">
+        <span className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-gold-400/80 to-transparent" />
         <AnimatePresence mode="wait">
           {!hasSubmitted ? (
             <motion.form
-              key="rsvp-form-view"
+              key="form"
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               onSubmit={handleSubmit}
-              className="p-6 md:p-10 space-y-6"
+              className="p-6 sm:p-10 space-y-7"
             >
-              {/* Full Name field */}
               <div className="space-y-2">
-                <label className="font-serif text-base md:text-lg text-stone-700 font-medium block">
-                  Your Full Name <span className="text-gold-600">*</span>
+                <label htmlFor="rsvp-name" className="font-display text-[11px] uppercase tracking-[0.25em] text-gold-200 block">
+                  Name &amp; Designation <span className="text-velvet-500">*</span>
                 </label>
                 <input
+                  id="rsvp-name"
                   type="text"
                   required
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  placeholder="e.g. Mr. & Mrs. Perera"
-                  className="w-full rounded-md border border-stone-300/70 bg-white/95 px-4 py-3 font-sans text-base text-stone-800 placeholder-stone-400 focus:border-gold-500 focus:outline-none focus:ring-1 focus:ring-gold-500/50 transition-colors"
+                  placeholder="e.g. Rev. Fr. / Mr. & Mrs. Perera, Parent of Grade 10"
+                  className={inputCls}
                 />
               </div>
 
-              {/* Attendance Selection */}
               <div className="space-y-2">
-                <label className="font-serif text-base md:text-lg text-stone-700 font-medium block">
-                  Will you join us in Negombo? <span className="text-gold-600">*</span>
-                </label>
-                <div className="grid grid-cols-2 gap-4">
-                  <button
-                    type="button"
-                    onClick={() => setStatus('attending')}
-                    className={`rounded-md border py-4 px-4 font-sans text-sm md:text-base font-semibold tracking-wide transition-all duration-300 flex items-center justify-center gap-2 ${
-                      status === 'attending'
-                        ? 'border-gold-500 bg-gold-50 text-gold-700 font-bold'
-                        : 'border-stone-300/70 bg-white text-stone-600 hover:bg-stone-50'
-                    }`}
-                  >
-                    <CheckCircle className={`h-4 w-4 ${status === 'attending' ? 'text-gold-600' : 'text-stone-300'}`} />
-                    <span>Joyfully Accepts</span>
+                <span className="font-display text-[11px] uppercase tracking-[0.25em] text-gold-200 block">
+                  Will you be attending? <span className="text-velvet-500">*</span>
+                </span>
+                <div className="grid grid-cols-2 gap-3">
+                  <button type="button" onClick={() => setStatus('attending')} className={choice(status === 'attending')}>
+                    <CheckCircle2 className="h-4 w-4" /> Will Attend
                   </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setStatus('declined')}
-                    className={`rounded-md border py-4 px-4 font-sans text-sm md:text-base font-semibold tracking-wide transition-all duration-300 flex items-center justify-center gap-2 ${
-                      status === 'declined'
-                        ? 'border-gold-500 bg-gold-50 text-gold-700 font-bold'
-                        : 'border-stone-300/70 bg-white text-stone-600 hover:bg-stone-50'
-                    }`}
-                  >
-                    <div className={`h-4 w-4 rounded-full border-2 flex items-center justify-center ${status === 'declined' ? 'border-gold-600 text-gold-600' : 'border-stone-300 text-transparent'}`}>
-                      {status === 'declined' && <div className="h-1.5 w-1.5 rounded-full bg-gold-600" />}
-                    </div>
-                    <span>Regretfully Declines</span>
+                  <button type="button" onClick={() => setStatus('declined')} className={choice(status === 'declined')}>
+                    <XCircle className="h-4 w-4" /> Unable to Attend
                   </button>
                 </div>
               </div>
 
-              {status === 'attending' && (
-                <motion.div
-                  initial={{ opacity: 0, height: 0 }}
-                  animate={{ opacity: 1, height: 'auto' }}
-                  exit={{ opacity: 0, height: 0 }}
-                  className="space-y-4"
-                >
-                  {/* Guests count */}
-                  <div className="space-y-2">
-                    <label className="font-serif text-base md:text-lg text-stone-700 font-medium flex items-center gap-2">
-                      <Users className="h-5 w-5 text-gold-500" />
-                      <span>Number of Guests Attending</span>
-                    </label>
-                    <div className="flex items-center gap-3">
-                      {[1, 2, 3, 4, 5].map((num) => (
+              <AnimatePresence initial={false}>
+                {status === 'attending' && (
+                  <motion.div
+                    initial={{ opacity: 0, height: 0 }}
+                    animate={{ opacity: 1, height: 'auto' }}
+                    exit={{ opacity: 0, height: 0 }}
+                    className="space-y-2 overflow-hidden"
+                  >
+                    <span className="font-display text-[11px] uppercase tracking-[0.25em] text-gold-200 flex items-center gap-2">
+                      <Users className="h-4 w-4 text-gold-400" /> Number of Guests
+                    </span>
+                    <div className="flex flex-wrap items-center gap-2.5">
+                      {[1, 2, 3, 4, 5].map((n) => (
                         <button
-                          key={num}
+                          key={n}
                           type="button"
-                          onClick={() => setGuestsCount(num)}
-                          className={`h-11 w-11 rounded-full font-sans text-base font-bold transition-all ${
-                            guestsCount === num
-                              ? 'bg-gold-600 text-white shadow-sm shadow-gold-600/35'
-                              : 'bg-white border border-stone-300 text-stone-600 hover:bg-stone-50'
+                          onClick={() => setGuestsCount(n)}
+                          className={`h-11 w-11 rounded-full font-display text-base transition-all cursor-pointer ${
+                            guestsCount === n
+                              ? 'bg-gold-gradient text-velvet-900 font-bold shadow-[0_0_20px_-4px_rgba(198,167,107,0.7)]'
+                              : 'border border-gold-500/25 text-stone-300 hover:border-gold-400/60'
                           }`}
                         >
-                          {num}
+                          {n}
                         </button>
                       ))}
                       <input
                         type="number"
-                        min="1"
-                        max="20"
+                        min={1}
+                        max={20}
                         value={guestsCount}
-                        onChange={(e) => setGuestsCount(Math.max(1, parseInt(e.target.value) || 1))}
-                        className="w-20 rounded-md border border-stone-300/70 bg-white px-3 py-2 text-center font-sans text-base text-stone-800 placeholder-stone-400 focus:border-gold-500 focus:outline-none focus:ring-1 focus:ring-gold-500/50 transition-colors"
-                        title="Custom Guest Count"
+                        onChange={(e) => setGuestsCount(Math.min(20, Math.max(1, parseInt(e.target.value) || 1)))}
+                        className={`${inputCls} !w-20 text-center !py-2`}
+                        aria-label="Custom guest count"
                       />
                     </div>
-                  </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
 
-
-                </motion.div>
-              )}
-
-              {/* Congratulatory message / prayer */}
               <div className="space-y-2">
-                <label className="font-serif text-base md:text-lg text-stone-700 font-medium flex items-center gap-2">
-                  <MessageSquare className="h-5 w-5 text-gold-500" />
-                  <span>Send a Blessing or Message of Love for Ayaan (Optional)</span>
+                <label htmlFor="rsvp-msg" className="font-display text-[11px] uppercase tracking-[0.25em] text-gold-200 flex items-center gap-2">
+                  <MessageSquare className="h-4 w-4 text-gold-400" /> A Note of Encouragement <span className="normal-case tracking-normal font-serif italic text-stone-500">(optional)</span>
                 </label>
                 <textarea
+                  id="rsvp-msg"
                   rows={4}
-                  value={prayerWish}
-                  onChange={(e) => setPrayerWish(e.target.value)}
-                  placeholder="Write a warm prayer, message, or blessing for Ayaan on his First Communion..."
-                  className="w-full rounded-md border border-stone-300/70 bg-white/95 px-4 py-3 font-sans text-base text-stone-800 placeholder-stone-400 focus:border-gold-500 focus:outline-none focus:ring-1 focus:ring-gold-500/50 transition-colors resize-none"
+                  value={message}
+                  onChange={(e) => setMessage(e.target.value)}
+                  placeholder="A word of good wishes for the students of Christ King College…"
+                  className={`${inputCls} resize-none`}
                 />
               </div>
 
-              {/* Submit Button */}
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="w-full rounded-md bg-gold-gradient hover:opacity-95 text-white font-sans text-sm md:text-base uppercase tracking-[0.2em] font-semibold py-4 transition-opacity duration-300 flex items-center justify-center gap-2 cursor-pointer shadow-[0_4px_12px_rgba(179,143,77,0.3)] disabled:opacity-50"
+                className="w-full rounded-sm bg-gold-gradient text-velvet-900 font-display text-xs sm:text-sm uppercase tracking-[0.3em] font-bold py-4 flex items-center justify-center gap-2 cursor-pointer shadow-[0_10px_30px_-10px_rgba(198,167,107,0.7)] hover:brightness-110 transition disabled:opacity-60"
               >
                 {isSubmitting ? (
-                  <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
+                  <span className="h-4 w-4 animate-spin rounded-full border-2 border-velvet-900 border-t-transparent" />
                 ) : (
                   <>
-                    <Send className="h-3.5 w-3.5" />
-                    <span>Send RSVP & Blessings</span>
+                    <Send className="h-3.5 w-3.5" /> Send Response
                   </>
                 )}
               </button>
             </motion.form>
           ) : (
             <motion.div
-              key="rsvp-success-view"
-              initial={{ opacity: 0, scale: 0.95 }}
+              key="done"
+              initial={{ opacity: 0, scale: 0.97 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0 }}
-              className="p-8 md:p-12 text-center flex flex-col items-center justify-center relative min-h-[350px]"
+              className="relative p-10 sm:p-14 min-h-[360px] text-center flex flex-col items-center justify-center"
             >
-              <canvas ref={canvasRef} className="absolute inset-0 pointer-events-none w-full h-full" />
-              
-              <div className="h-16 w-16 bg-gold-100/60 text-gold-600 rounded-full flex items-center justify-center mb-6 gold-glow-strong">
-                <Sparkles className="h-8 w-8 animate-bounce" />
-              </div>
-
-              <h3 className="font-display text-xl md:text-2xl text-stone-900 font-bold tracking-wider">
-                Thank You So Much
-              </h3>
-              
-              <p className="font-serif italic text-gold-600 text-base md:text-lg mt-2">
-                Your response has been treasured.
+              <canvas ref={canvasRef} className="absolute inset-0 w-full h-full pointer-events-none" />
+              <span className="h-16 w-16 rounded-full bg-gold-500/15 border border-gold-400/40 text-gold-300 flex items-center justify-center">
+                <Sparkles className="h-7 w-7" />
+              </span>
+              <h3 className="mt-6 font-display text-xl sm:text-2xl uppercase tracking-[0.2em] text-gold-gradient">Thank You</h3>
+              <p className="mt-4 font-serif italic text-lg text-stone-300 max-w-md leading-relaxed">
+                {status === 'attending'
+                  ? `We look forward to welcoming you to “Domus Crescendi” on ${EVENT.dateLong}. Kindly be seated by ${EVENT.seatedBy}.`
+                  : 'We are sorry you will not be able to join us, and we sincerely thank you for your kind response and good wishes.'}
               </p>
-
-              <p className="font-sans text-sm md:text-base text-stone-500 mt-4 max-w-md leading-relaxed">
-                {status === 'attending' 
-                  ? `We are so delighted that you will join us for Ayaan's First Holy Communion on 29th of August 2026. Your presence is a true blessing!`
-                  : `We are sorry you won't be able to celebrate with us in person, but we truly appreciate your lovely blessings and prayers for Ayaan.`}
-              </p>
-
               <button
                 onClick={resetForm}
-                className="mt-8 rounded-full border border-gold-300/40 hover:bg-gold-50/50 text-gold-700 px-6 py-2 text-xs font-sans font-semibold tracking-wide transition-colors"
+                className="mt-8 rounded-full border border-gold-500/30 px-6 py-2 font-display text-[10px] uppercase tracking-[0.25em] text-gold-200 hover:bg-gold-500/10 transition-colors cursor-pointer"
               >
                 Submit another response
               </button>
@@ -334,9 +261,6 @@ export default function RsvpForm() {
           )}
         </AnimatePresence>
       </div>
-
-
-
-    </div>
+    </section>
   );
 }

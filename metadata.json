@@ -1,6 +1,6 @@
 {
-  "name": "Ayaan's First Holy Communion",
-  "description": "An elegant, premium digital invitation for the First Holy Communion of Ayaan Franchesco Perera.",
+  "name": "Domus Crescendi — Talent Show Invitation",
+  "description": "A formal digital invitation from the Rector, Staff and Students of Christ King College, Weliveriya to the Talent Show “Domus Crescendi”.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }
