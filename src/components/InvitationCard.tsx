@@ -66,14 +66,6 @@ function GuestPlaque({ icon, name, title, role }: { icon: 'cross' | 'star'; name
         <p className="mt-6 font-display text-[10px] uppercase tracking-[0.45em] text-gold-400">{role}</p>
         <h3 className="mt-4 font-display text-lg sm:text-xl font-semibold uppercase tracking-[0.1em] text-stone-50 leading-snug">{name}</h3>
         {title && <p className="mt-2 font-display text-xs uppercase tracking-[0.3em] text-gold-300/90">{title}</p>}
-
-        <div className="mx-auto my-5 h-px w-16 bg-gradient-to-r from-transparent via-gold-400/70 to-transparent" />
-
-        <p className="font-serif italic text-base sm:text-lg text-stone-300">
-          will grace the occasion as the
-          <br />
-          <span className="not-italic font-display text-sm sm:text-base tracking-[0.18em] uppercase text-gold-gradient font-semibold">{role}</span>
-        </p>
       </div>
     </div>
   );
@@ -239,15 +231,10 @@ export default function InvitationCard() {
           </div>
 
           {/* Stub */}
-          <div className="relative md:w-60 bg-gradient-to-br from-gold-200 via-gold-300 to-gold-500 text-velvet-900 p-7 flex md:flex-col items-center justify-between md:justify-center gap-4 text-center">
+          <div className="relative md:w-60 bg-gradient-to-br from-gold-200 via-gold-300 to-gold-500 text-velvet-900 p-7 flex md:flex-col items-center justify-center gap-4 text-center">
             <div>
               <p className="font-display text-[9px] uppercase tracking-[0.35em] text-velvet-800/80">Please be seated by</p>
               <p className="mt-1 font-display text-3xl sm:text-4xl font-bold tracking-[0.04em]">2.30 pm</p>
-            </div>
-            <div className="h-px w-16 bg-velvet-900/30 hidden md:block" />
-            <div className="md:mt-1">
-              <p className="font-display text-[9px] uppercase tracking-[0.35em] text-velvet-800/80">No.</p>
-              <p className="font-display text-sm tracking-[0.25em]">2026 · 12 · 19</p>
             </div>
           </div>
         </div>
