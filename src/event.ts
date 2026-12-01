@@ -18,7 +18,7 @@ export const EVENT = {
   venueTown: 'Gampaha',
   mapUrl: 'https://www.google.com/maps/search/?api=1&query=Holy+Cross+College+Gampaha',
   chiefGuest: {
-    name: 'Most Rev. Dr. Wimalsiri Jayasuriya',
+    name: 'Most Rev. Dr. Wimal Siri Jayasuriya',
     title: 'Bishop of Chilaw',
     role: 'Chief Guest',
   },
@@ -26,7 +26,7 @@ export const EVENT = {
     name: 'Mrs. Sheila Codippily',
     role: 'Guest of Honour',
   },
-  music: { src: '/Pentatonix - Hallelujah (Official Video).mp3', label: 'Hallelujah' },
+  music: { src: '/CKC_College_Hymn(compressed).m4a.mp3', label: 'College Hymn' },
 } as const;
 
 /** Optional personalised guest name, e.g. ?guest=Rev.%20Fr.%20John%20Perera */

@@ -3,6 +3,7 @@ import { motion } from 'motion/react';
 import { MapPin, Navigation } from 'lucide-react';
 import { CollegeLogo, Corner, Divider, StaffFlourish, WaxSeal } from './Ornaments';
 import { EVENT, getGuestName } from '../event';
+import ShowcasePainting from './ShowcasePainting';
 
 const reveal = {
   initial: { opacity: 0, y: 24 },
@@ -171,6 +172,9 @@ export default function InvitationCard() {
           <WaxSeal className="w-20 h-20 sm:w-24 sm:h-24 text-base sm:text-lg" />
         </div>
       </motion.div>
+
+      {/* ================= THE PAINTING ================= */}
+      <ShowcasePainting />
 
       {/* ================= DISTINGUISHED GUESTS ================= */}
       <motion.section {...reveal} className="w-full max-w-4xl mt-32">

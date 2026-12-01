@@ -1,61 +1,78 @@
-// INSTRUCTIONS:
-// 1. Open your Google Sheet: https://docs.google.com/spreadsheets/d/1SYp2qxqcfIwe8J6YqJ9HZ2Z6K1L2mDKpN3wY6UqGD4E/edit
-// 2. Click on "Extensions" in the top menu, then select "Apps Script"
-// 3. Delete any code in the editor and paste ALL the code below
-// 4. Click the "Save" icon (floppy disk)
-// 5. Click "Deploy" at the top right, then "New deployment"
-// 6. Click the gear icon next to "Select type" and choose "Web app"
-// 7. Under "Execute as", select "Me"
-// 8. Under "Who has access", select "Anyone"
-// 9. Click "Deploy" (you may need to authorize the script)
-// 10. Copy the "Web app URL" and paste it into src/components/RsvpForm.tsx (line 114)
+// ============================================================================
+//  DOMUS CRESCENDI — RSVP → Google Sheet
+// ============================================================================
+//  SETUP (one time, about 3 minutes):
+//
+//  1. Open the sheet:
+//     https://docs.google.com/spreadsheets/d/1yT1D4AfmhMO2tMFw4Xpb4uYPi29e3EqLe-l5fli84Wc/edit
+//  2. Menu: Extensions → Apps Script
+//  3. Delete everything in the editor, paste ALL of this file, click Save (💾)
+//  4. Click Deploy → New deployment
+//  5. Click the gear ⚙ next to "Select type" → choose "Web app"
+//  6. Execute as: Me
+//     Who has access: Anyone          ← must be "Anyone", or RSVPs won't arrive
+//  7. Click Deploy → Authorize access → choose your Google account
+//     (if you see "Google hasn't verified this app": Advanced → Go to … (unsafe))
+//  8. Copy the "Web app URL" (ends in /exec)
+//  9. Paste it into src/components/RsvpForm.tsx as SCRIPT_URL, then rebuild/redeploy the site
+// 10. Test: open the Web app URL in a browser — it should say "RSVP endpoint is running".
+//     Then send a test RSVP from the site and check that a row appears.
+//
+//  If you edit this script later: Deploy → Manage deployments → ✏ Edit →
+//  Version: "New version" → Deploy. (That keeps the same URL.)
+// ============================================================================
 
-const SHEET_NAME = 'Sheet1'; // Make sure this matches your sheet tab name!
+const SHEET_ID = '1yT1D4AfmhMO2tMFw4Xpb4uYPi29e3EqLe-l5fli84Wc';
+const SHEET_NAME = 'RSVP'; // tab is created automatically if it doesn't exist
+const HEADERS = ['Timestamp', 'Name', 'Response'];
+
+function getSheet_() {
+  const ss = SpreadsheetApp.openById(SHEET_ID);
+  let sheet = ss.getSheetByName(SHEET_NAME);
+  if (!sheet) sheet = ss.insertSheet(SHEET_NAME);
+  if (sheet.getLastRow() === 0) {
+    sheet.appendRow(HEADERS);
+    sheet.getRange(1, 1, 1, HEADERS.length).setFontWeight('bold').setBackground('#f5eedc');
+    sheet.setFrozenRows(1);
+    sheet.setColumnWidth(1, 170);
+    sheet.setColumnWidth(2, 300);
+    sheet.setColumnWidth(3, 110);
+  }
+  return sheet;
+}
 
 function doPost(e) {
   const lock = LockService.getScriptLock();
-  lock.tryLock(10000);
-  
+  lock.waitLock(10000);
   try {
-    const doc = SpreadsheetApp.getActiveSpreadsheet();
-    const sheet = doc.getSheetByName(SHEET_NAME);
-    
-    // Add headers if sheet is empty
-    if (sheet.getLastRow() === 0) {
-      sheet.appendRow(['Timestamp', 'Name', 'Status', 'Guests Count', 'Prayer/Wish']);
-    }
-    
     const data = JSON.parse(e.postData.contents);
-    
-    // Append the row
-    sheet.appendRow([
-      data.timestamp || new Date().toISOString(),
-      data.name,
-      data.status,
-      data.guestsCount,
-      data.prayerWish || ''
-    ]);
-    
-    return ContentService
-      .createTextOutput(JSON.stringify({ 'result': 'success', 'row': sheet.getLastRow() }))
-      .setMimeType(ContentService.MimeType.JSON);
-      
-  } catch (error) {
-    return ContentService
-      .createTextOutput(JSON.stringify({ 'result': 'error', 'error': error.toString() }))
-      .setMimeType(ContentService.MimeType.JSON);
+    const name = String(data.name || '').trim().slice(0, 120);
+    if (!name) throw new Error('Missing name');
+
+    const response = data.status === 'attending' ? 'Accepted' : 'Declined';
+    const when = data.timestamp ? new Date(data.timestamp) : new Date();
+
+    const sheet = getSheet_();
+    sheet.appendRow([when, name, response]);
+
+    // Colour the response cell: green for Accepted, red for Declined
+    const row = sheet.getLastRow();
+    sheet.getRange(row, 1).setNumberFormat('yyyy-mm-dd hh:mm');
+    sheet.getRange(row, 3).setBackground(response === 'Accepted' ? '#d9ead3' : '#f4cccc');
+
+    return json_({ result: 'success', row: row });
+  } catch (err) {
+    return json_({ result: 'error', error: String(err) });
   } finally {
     lock.releaseLock();
   }
 }
 
-// Handle CORS preflight requests
-function doOptions(e) {
-  const headers = {
-    'Access-Control-Allow-Origin': '*',
-    'Access-Control-Allow-Methods': 'POST, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type'
-  };
-  return ContentService.createTextOutput("")
-    .setMimeType(ContentService.MimeType.TEXT);
+// Opening the Web app URL in a browser shows this — handy to check it's live.
+function doGet() {
+  return ContentService.createTextOutput('RSVP endpoint is running.');
+}
+
+function json_(obj) {
+  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
 }

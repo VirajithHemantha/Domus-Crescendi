@@ -4,6 +4,7 @@ import { ChevronUp } from 'lucide-react';
 import Curtain from './components/Curtain';
 import InvitationCard from './components/InvitationCard';
 import Hero from './components/Hero';
+import RsvpForm from './components/RsvpForm';
 import AudioPlayer from './components/AudioPlayer';
 import { CollegeLogo, GoldDust } from './components/Ornaments';
 import { EVENT } from './event';
@@ -40,6 +41,7 @@ export default function App() {
                 </button>
                 <nav className="flex items-center gap-4 sm:gap-6 font-display text-[10px] uppercase tracking-[0.25em] text-stone-400">
                   <button onClick={() => scrollTo('invitation')} className="hover:text-gold-200 transition-colors cursor-pointer">Invitation</button>
+                  <button onClick={() => scrollTo('rsvp')} className="hover:text-gold-200 transition-colors cursor-pointer">RSVP</button>
                   <button
                     onClick={() => scrollTo('venue')}
                     className="rounded-full bg-gold-gradient text-velvet-900 font-bold px-4 py-1.5 cursor-pointer hover:brightness-110 transition"
@@ -54,6 +56,7 @@ export default function App() {
 
             <main className="relative z-10 w-full max-w-5xl px-4 py-20 flex flex-col items-center scroll-mt-20">
               <InvitationCard />
+              <RsvpForm />
             </main>
 
             {/* Footer */}
@@ -69,6 +72,17 @@ export default function App() {
               <div className="mt-8 pt-6 border-t border-gold-500/10 max-w-xs mx-auto">
                 <p className="font-display text-[10px] uppercase tracking-[0.3em] text-stone-500">
                   Domus Crescendi · Talent Show 2026
+                </p>
+                <p className="text-gold-400/80 text-xs mt-2 font-sans tracking-wider">
+                  Want an invitation like this? Create yours with{' '}
+                  <a
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-gold-100 underline decoration-gold-500/60 underline-offset-2 hover:text-gold-300 transition-colors"
+                    href="https://wa.me/94707819074"
+                  >
+                    invitemint
+                  </a>
                 </p>
               </div>
               <button

@@ -1,12 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { CheckCircle2, XCircle, Users, MessageSquare, Send, Sparkles } from 'lucide-react';
+import { CheckCircle2, XCircle, Send, Sparkles } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { RsvpEntry, RsvpStatus } from '../types';
 import { EVENT, getGuestName } from '../event';
 
-// Google Apps Script Web App URL (see setup-google-sheet.txt)
+// Google Apps Script Web App URL — paste the new /exec URL here after deploying
+// the script in setup-google-sheet.txt (step 9).
 const SCRIPT_URL =
-  'https://script.google.com/macros/s/AKfycbw76lG6B7vDJCGhCTDQaa9PC3rCWOVU-nX3vthiH3ZTWTxN_zfDfWvoax6yM0gg0Z-HHQ/exec';
+  'https://script.google.com/macros/s/AKfycbyJ9N9hN4CWiEnX6Lh3_D7SG4YmHWhpSvHH2zP0cnMJnymaKsKQU1ydHZUlyK0l-51y/exec';
 
 interface Particle {
   x: number; y: number; size: number; color: string;
@@ -17,10 +18,10 @@ const inputCls =
   'w-full rounded-sm border border-gold-500/25 bg-ink/60 px-4 py-3 font-sans text-base text-stone-100 placeholder-stone-500 focus:border-gold-400 focus:outline-none focus:ring-1 focus:ring-gold-400/40 transition-colors';
 
 export default function RsvpForm() {
-  const [name, setName] = useState(getGuestName());
-  const [status, setStatus] = useState<RsvpStatus>('attending');
-  const [guestsCount, setGuestsCount] = useState(1);
-  const [message, setMessage] = useState('');
+  // Name comes from the personal link generated on the admin page (?guest=…).
+  const invitedName = getGuestName();
+  const [name, setName] = useState(invitedName);
+  const [status, setStatus] = useState<RsvpStatus | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [hasSubmitted, setHasSubmitted] = useState(false);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -72,15 +73,14 @@ export default function RsvpForm() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name.trim()) return;
+    if (!name.trim() || !status) return;
     setIsSubmitting(true);
 
     const entry: RsvpEntry = {
       id: 'rsvp-' + Date.now(),
       name: name.trim(),
       status,
-      guestsCount: status === 'attending' ? guestsCount : 0,
-      prayerWish: message.trim() || undefined,
+      guestsCount: status === 'attending' ? 1 : 0,
       timestamp: new Date().toISOString(),
     };
 
@@ -100,10 +100,8 @@ export default function RsvpForm() {
   };
 
   const resetForm = () => {
-    setName('');
-    setStatus('attending');
-    setGuestsCount(1);
-    setMessage('');
+    setName(invitedName);
+    setStatus(null);
     setHasSubmitted(false);
   };
 
@@ -136,92 +134,46 @@ export default function RsvpForm() {
               onSubmit={handleSubmit}
               className="p-6 sm:p-10 space-y-7"
             >
-              <div className="space-y-2">
-                <label htmlFor="rsvp-name" className="font-display text-[11px] uppercase tracking-[0.25em] text-gold-200 block">
-                  Name &amp; Designation <span className="text-velvet-500">*</span>
-                </label>
-                <input
-                  id="rsvp-name"
-                  type="text"
-                  required
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder="e.g. Rev. Fr. / Mr. & Mrs. Perera, Parent of Grade 10"
-                  className={inputCls}
-                />
-              </div>
+              {invitedName ? (
+                <div className="text-center">
+                  <p className="font-display text-[11px] uppercase tracking-[0.25em] text-gold-200">Responding as</p>
+                  <p className="mt-2 font-cursive text-4xl sm:text-5xl text-gold-100 leading-tight break-words">{invitedName}</p>
+                  <span className="mx-auto mt-3 block h-px w-24 bg-gradient-to-r from-transparent via-gold-400/70 to-transparent" />
+                </div>
+              ) : (
+                <div className="space-y-2">
+                  <label htmlFor="rsvp-name" className="font-display text-[11px] uppercase tracking-[0.25em] text-gold-200 block">
+                    Your Name <span className="text-velvet-500">*</span>
+                  </label>
+                  <input
+                    id="rsvp-name"
+                    type="text"
+                    required
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    placeholder="e.g. Rev. Fr. John Perera"
+                    className={inputCls}
+                  />
+                </div>
+              )}
 
               <div className="space-y-2">
                 <span className="font-display text-[11px] uppercase tracking-[0.25em] text-gold-200 block">
-                  Will you be attending? <span className="text-velvet-500">*</span>
+                  Your Response <span className="text-velvet-500">*</span>
                 </span>
                 <div className="grid grid-cols-2 gap-3">
-                  <button type="button" onClick={() => setStatus('attending')} className={choice(status === 'attending')}>
-                    <CheckCircle2 className="h-4 w-4" /> Will Attend
+                  <button type="button" onClick={() => setStatus('attending')} className={choice(status === 'attending')} aria-pressed={status === 'attending'}>
+                    <CheckCircle2 className="h-4 w-4" /> Accept
                   </button>
-                  <button type="button" onClick={() => setStatus('declined')} className={choice(status === 'declined')}>
-                    <XCircle className="h-4 w-4" /> Unable to Attend
+                  <button type="button" onClick={() => setStatus('declined')} className={choice(status === 'declined')} aria-pressed={status === 'declined'}>
+                    <XCircle className="h-4 w-4" /> Decline
                   </button>
                 </div>
               </div>
 
-              <AnimatePresence initial={false}>
-                {status === 'attending' && (
-                  <motion.div
-                    initial={{ opacity: 0, height: 0 }}
-                    animate={{ opacity: 1, height: 'auto' }}
-                    exit={{ opacity: 0, height: 0 }}
-                    className="space-y-2 overflow-hidden"
-                  >
-                    <span className="font-display text-[11px] uppercase tracking-[0.25em] text-gold-200 flex items-center gap-2">
-                      <Users className="h-4 w-4 text-gold-400" /> Number of Guests
-                    </span>
-                    <div className="flex flex-wrap items-center gap-2.5">
-                      {[1, 2, 3, 4, 5].map((n) => (
-                        <button
-                          key={n}
-                          type="button"
-                          onClick={() => setGuestsCount(n)}
-                          className={`h-11 w-11 rounded-full font-display text-base transition-all cursor-pointer ${
-                            guestsCount === n
-                              ? 'bg-gold-gradient text-velvet-900 font-bold shadow-[0_0_20px_-4px_rgba(198,167,107,0.7)]'
-                              : 'border border-gold-500/25 text-stone-300 hover:border-gold-400/60'
-                          }`}
-                        >
-                          {n}
-                        </button>
-                      ))}
-                      <input
-                        type="number"
-                        min={1}
-                        max={20}
-                        value={guestsCount}
-                        onChange={(e) => setGuestsCount(Math.min(20, Math.max(1, parseInt(e.target.value) || 1)))}
-                        className={`${inputCls} !w-20 text-center !py-2`}
-                        aria-label="Custom guest count"
-                      />
-                    </div>
-                  </motion.div>
-                )}
-              </AnimatePresence>
-
-              <div className="space-y-2">
-                <label htmlFor="rsvp-msg" className="font-display text-[11px] uppercase tracking-[0.25em] text-gold-200 flex items-center gap-2">
-                  <MessageSquare className="h-4 w-4 text-gold-400" /> A Note of Encouragement <span className="normal-case tracking-normal font-serif italic text-stone-500">(optional)</span>
-                </label>
-                <textarea
-                  id="rsvp-msg"
-                  rows={4}
-                  value={message}
-                  onChange={(e) => setMessage(e.target.value)}
-                  placeholder="A word of good wishes for the students of Christ King College…"
-                  className={`${inputCls} resize-none`}
-                />
-              </div>
-
               <button
                 type="submit"
-                disabled={isSubmitting}
+                disabled={isSubmitting || !status || !name.trim()}
                 className="w-full rounded-sm bg-gold-gradient text-velvet-900 font-display text-xs sm:text-sm uppercase tracking-[0.3em] font-bold py-4 flex items-center justify-center gap-2 cursor-pointer shadow-[0_10px_30px_-10px_rgba(198,167,107,0.7)] hover:brightness-110 transition disabled:opacity-60"
               >
                 {isSubmitting ? (
